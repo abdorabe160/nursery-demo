@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر الحضانة، نموذج تجريبي</title>
+<style>
+  :root{
+    --ink:#16211f;
+    --muted:#5d6b67;
+    --bg:#f6f4ef;
+    --card:#ffffff;
+    --accent:#0f6b52;
+    --accent-dark:#0a5240;
+    --accent-soft:#e4f1ea;
+    --warn:#a8481c;
+    --warn-soft:#fbeee6;
+    --line:#e7e2d7;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(22,33,31,.05), 0 12px 28px rgba(22,33,31,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans Arabic","Noto Sans Arabic UI",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.kufi{font-family:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+  a{color:inherit}
+
+  /* top bar */
+  .topbar{
+    border-bottom:1px solid var(--line);
+    background:rgba(246,244,239,.9);
+    position:sticky;top:0;z-index:5;
+    backdrop-filter:saturate(1.2) blur(6px);
+  }
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+  .mark{
+    width:34px;height:34px;border-radius:11px;background:var(--accent);
+    color:#fff;display:grid;place-items:center;font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:15px;font-weight:700;flex:0 0 auto;
+  }
+  .badge{
+    font-size:12px;font-weight:600;color:var(--warn);
+    background:var(--warn-soft);border:1px solid #f0d9c9;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+  }
+
+  /* hero */
+  .hero{padding:40px 0 8px}
+  .eyebrow{
+    display:inline-block;font-size:13px;font-weight:600;color:var(--accent-dark);
+    background:var(--accent-soft);border-radius:999px;padding:5px 12px;margin-bottom:18px;
+  }
+  h1{
+    font-size:27px;margin:0 0 14px;letter-spacing:-.2px;
+  }
+  .lede{font-size:17px;color:var(--muted);margin:0 0 24px;max-width:34em}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;
+    background:var(--accent);color:#fff;text-decoration:none;
+    font-weight:700;font-size:17px;
+    padding:15px 22px;border-radius:14px;
+    box-shadow:0 8px 18px rgba(15,107,82,.22);
+  }
+  .cta svg{flex:0 0 auto}
+  .cta-note{font-size:13.5px;color:var(--muted);margin:12px 0 0}
+
+  /* sections */
+  section{padding:34px 0}
+  .sec-title{font-size:21px;margin:0 0 6px}
+  .sec-sub{color:var(--muted);font-size:15px;margin:0 0 22px}
+
+  /* phones */
+  .phones{display:grid;gap:26px}
+  .phone{
+    background:var(--card);border:1px solid var(--line);border-radius:26px;
+    box-shadow:var(--shadow);overflow:hidden;max-width:380px;margin:0 auto;width:100%;
+  }
+  .phone-top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px 12px;border-bottom:1px solid var(--line);background:#fcfbf7;
+  }
+  .phone-title{font-weight:700;font-size:15.5px}
+  .phone-meta{font-size:12.5px;color:var(--muted)}
+  .phone-body{padding:14px 14px 18px}
+  .sample-tag{
+    font-size:11px;color:#8a8578;background:#f3f0e8;border-radius:6px;
+    padding:2px 7px;display:inline-block;margin-bottom:10px;
+  }
+
+  /* attendance rows */
+  .row{
+    display:flex;align-items:center;gap:11px;
+    padding:10px 8px;border-radius:12px;
+  }
+  .row + .row{border-top:1px solid #f1eee6}
+  .ava{
+    width:36px;height:36px;border-radius:50%;flex:0 0 auto;
+    display:grid;place-items:center;font-weight:700;font-size:14px;
+    background:#eef2ef;color:#2c4b41;
+  }
+  .who{flex:1 1 auto;min-width:0}
+  .name{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:12px;color:var(--muted)}
+  .pill{
+    font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;
+  }
+  .pill.in{background:var(--accent-soft);color:var(--accent-dark)}
+  .pill.out{background:var(--warn-soft);color:var(--warn)}
+  .summary{
+    display:flex;gap:8px;margin-bottom:12px;
+  }
+  .stat{
+    flex:1;background:#faf8f2;border:1px solid var(--line);border-radius:12px;padding:8px 10px;
+  }
+  .stat b{display:block;font-size:17px;font-family:"Noto Kufi Arabic",sans-serif}
+  .stat span{font-size:11.5px;color:var(--muted)}
+
+  /* overdue */
+  .money{font-weight:700;font-size:14px;color:var(--warn);white-space:nowrap}
+  .btn-mini{
+    margin-top:12px;width:100%;border:0;border-radius:12px;padding:12px;
+    background:var(--accent);color:#fff;font-family:inherit;font-size:14.5px;font-weight:700;
+  }
+
+  /* whatsapp bubble */
+  .chat{background:#ece9df;border-radius:16px;padding:14px 12px}
+  .bubble{
+    background:#d9fdd3;border-radius:14px 14px 4px 14px;padding:11px 13px;
+    font-size:14px;line-height:1.8;box-shadow:0 1px 1px rgba(0,0,0,.06);
+  }
+  .bubble .t{display:block;text-align:left;font-size:10.5px;color:#5f7a58;margin-top:4px}
+  .bubble.reply{
+    background:#fff;border-radius:14px 14px 14px 4px;margin-top:9px;
+    margin-inline-start:22px;box-shadow:0 1px 1px rgba(0,0,0,.05);
+  }
+  .bubble.reply .t{color:#8a8578}
+  .hint{font-size:12.5px;color:var(--muted);margin:12px 2px 0}
+
+  /* gains */
+  .gains{display:grid;gap:12px}
+  .gain{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:15px 16px;display:flex;gap:12px;align-items:flex-start;
+  }
+  .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:9px;flex:0 0 auto;
+  }
+  .gain p{margin:0;font-size:15px}
+
+  /* honesty */
+  .honest{
+    background:#fff;border:1px dashed #d9d2c2;border-radius:var(--radius);padding:20px 18px;
+  }
+  .honest h3{font-size:16px;margin:0 0 12px}
+  .cols{display:grid;gap:16px}
+  .col h4{margin:0 0 6px;font-size:14px;color:var(--accent-dark)}
+  .col.miss h4{color:var(--warn)}
+  .col ul{margin:0;padding-inline-start:18px;font-size:14.5px;color:#3b4844}
+  .col li{margin:4px 0}
+
+  /* final cta */
+  .final{
+    background:var(--accent);color:#fff;border-radius:22px;padding:28px 20px;text-align:center;
+  }
+  .final h2{margin:0 0 8px;font-size:22px;color:#fff}
+  .final p{margin:0 0 20px;color:#d8ece3;font-size:15px}
+  .final .cta{background:#fff;color:var(--accent-dark);box-shadow:0 10px 22px rgba(0,0,0,.18)}
+
+  footer{
+    padding:26px 0 40px;color:#8a8578;font-size:12.5px;text-align:center;
+  }
+
+  @media (min-width:760px){
+    h1{font-size:40px}
+    .lede{font-size:18.5px}
+    .hero{padding:60px 0 10px}
+    .phones{grid-template-columns:repeat(3,1fr);gap:20px}
+    .phone{max-width:none}
+    .gains{grid-template-columns:repeat(3,1fr)}
+    .cols{grid-template-columns:1fr 1fr;gap:24px}
+    .final{padding:44px 32px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="mark">د</span> دفتر الحضانة</div>
+    <span class="badge">نموذج تجريبي</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="hero">
+      <span class="eyebrow">لأصحاب الحضانات في الإسكندرية</span>
+      <h1>الحضور والأقساط في شاشة واحدة، ورسالة واتساب لولي الأمر جاهزة.</h1>
+      <p class="lede">
+        دفتر الحضانة بيلم اللي بيتكتب على الورق: مين حاضر النهاردة، مين متأخر في القسط،
+        ورسالة تبعتها لولي الأمر على واتساب من غير ما تكتبيها من الأول كل مرة.
+      </p>
+      <a class="cta" href="https://wa.me/201096456341" rel="noopener">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.79.96-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.17 1.73 2.65 4.2 3.71.59.25 1.04.4 1.4.51.59.19 1.12.16 1.55.1.47-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+        اطلب عرض تجريبي على واتساب
+      </a>
+      <p class="cta-note">السعر والتفاصيل بنتفق عليها في المكالمة. مفيش أسعار مكتوبة على الصفحة.</p>
+    </div>
+
+    <section>
+      <h2 class="sec-title">الشاشات التلاتة</h2>
+      <p class="sec-sub">دي شاشات النموذج ببيانات تجريبية، مش بيانات حضانة حقيقية.</p>
+
+      <div class="phones">
+
+        <!-- 1: attendance -->
+        <div class="phone">
+          <div class="phone-top">
+            <div>
+              <div class="phone-title">حضور اليوم</div>
+              <div class="phone-meta">الأربعاء 9 ديسمبر</div>
+            </div>
+            <span class="sample-tag">تجريبي</span>
+          </div>
+          <div class="phone-body">
+            <div class="summary">
+              <div class="stat"><b>24</b><span>حاضر</span></div>
+              <div class="stat"><b>3</b><span>غايب</span></div>
+              <div class="stat"><b>27</b><span>الإجمالي</span></div>
+            </div>
+            <div class="row">
+              <span class="ava">ي</span>
+              <div class="who"><div class="name">يوسف محمود</div><div class="sub">مجموعة 4 سنين</div></div>
+              <span class="pill in">حاضر</span>
+            </div>
+            <div class="row">
+              <span class="ava">م</span>
+              <div class="who"><div class="name">مريم سامي</div><div class="sub">مجموعة 4 سنين</div></div>
+              <span class="pill in">حاضرة</span>
+            </div>
+            <div class="row">
+              <span class="ava">ع</span>
+              <div class="who"><div class="name">عمر خالد</div><div class="sub">مجموعة 5 سنين</div></div>
+              <span class="pill out">غايب</span>
+            </div>
+            <div class="row">
+              <span class="ava">ل</span>
+              <div class="who"><div class="name">لينا أشرف</div><div class="sub">مجموعة 3 سنين</div></div>
+              <span class="pill in">حاضرة</span>
+            </div>
+            <div class="row">
+              <span class="ava">ن</span>
+              <div class="who"><div class="name">نور الدين طارق</div><div class="sub">مجموعة 5 سنين</div></div>
+              <span class="pill out">غايب</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2: overdue -->
+        <div class="phone">
+          <div class="phone-top">
+            <div>
+              <div class="phone-title">المتأخرات</div>
+              <div class="phone-meta">ديسمبر 2026</div>
+            </div>
+            <span class="sample-tag">تجريبي</span>
+          </div>
+          <div class="phone-body">
+            <div class="summary">
+              <div class="stat"><b>3</b><span>أطفال</span></div>
+              <div class="stat"><b>1,590</b><span>جنيه</span></div>
+            </div>
+            <div class="row">
+              <span class="ava">م</span>
+              <div class="who"><div class="name">مريم سامي</div><div class="sub">متأخر 9 أيام</div></div>
+              <span class="money">650 ج.م</span>
+            </div>
+            <div class="row">
+              <span class="ava">ع</span>
+              <div class="who"><div class="name">عمر خالد</div><div class="sub">متأخر 5 أيام</div></div>
+              <span class="money">650 ج.م</span>
+            </div>
+            <div class="row">
+              <span class="ava">ن</span>
+              <div class="who"><div class="name">نور الدين طارق</div><div class="sub">متأخر 20 يوم</div></div>
+              <span class="money">290 ج.م</span>
+            </div>
+            <button class="btn-mini" type="button">ابعت تذكير على واتساب</button>
+            <p class="hint">الزر بيفتح واتساب برسالة مكتوبة، وإنتِ بتبعتيه بنفسك.</p>
+          </div>
+        </div>
+
+        <!-- 3: whatsapp message -->
+        <div class="phone">
+          <div class="phone-top">
+            <div>
+              <div class="phone-title">رسالة جاهزة</div>
+              <div class="phone-meta">لولي أمر مريم</div>
+            </div>
+            <span class="sample-tag">تجريبي</span>
+          </div>
+          <div class="phone-body">
+            <div class="chat">
+              <div class="bubble">
+                مساء الخير يا أم مريم،<br>
+                مريم حاضرة النهاردة وأكلت الغدا ونامت نص ساعة.<br>
+                فاضل قسط ديسمبر 650 جنيه، تحبي أبعتلك رقم إنستاباي؟
+                <span class="t">10:42 م ✓✓</span>
+              </div>
+              <div class="bubble reply">
+                تمام، هبعتلك على إنستاباي بعد المغرب.
+                <span class="t">10:58 م</span>
+              </div>
+            </div>
+            <p class="hint">نفس الرسالة بتتكتب مرة واحدة، وبعد كده بتتبعت بالاسم والمبلغ.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">الحضانة هتكسب إيه</h2>
+      <p class="sec-sub">تلات حاجات بس، من غير وعود أرقام.</p>
+      <div class="gains">
+        <div class="gain"><span class="dot"></span><p>المتأخرات قدامك في قائمة واحدة، بدل ما تفتكريها أو تدوري في الدفتر.</p></div>
+        <div class="gain"><span class="dot"></span><p>رسالة واتساب مكتوبة جاهزة، بدل ما تكتبيها من الأول لكل ولي أمر.</p></div>
+        <div class="gain"><span class="dot"></span><p>الأهل بيعرفوا يوم الطفل، والثقة دي بتخليهم يفضلوا معاكي.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="honest">
+        <h3>إيه اللي في النموذج واللي لسه ناقص</h3>
+        <div class="cols">
+          <div class="col">
+            <h4>موجود</h4>
+            <ul>
+              <li>شاشة حضور اليوم مع حاضر وغايب.</li>
+              <li>قائمة المتأخرات بالمبلغ وعدد الأيام.</li>
+              <li>رسالة واتساب جاهزة لكل ولي أمر.</li>
+            </ul>
+          </div>
+          <div class="col miss">
+            <h4>مش موجود لسه</h4>
+            <ul>
+              <li>تسجيل حسابات ودخول للحضانة.</li>
+              <li>دفع أونلاين أو ربط بإنستاباي.</li>
+              <li>تطبيق لولي الأمر.</li>
+              <li>بيانات حقيقية: كل الأسماء والأرقام فوق تجريبية.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="final">
+        <h2>تحبي تشوفيه على حضانتك؟</h2>
+        <p>ابعتلي رسالة على واتساب، وهنحدد ميعاد للعرض.</p>
+        <a class="cta" href="https://wa.me/201096456341" rel="noopener">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.79.96-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.17 1.73 2.65 4.2 3.71.59.25 1.04.4 1.4.51.59.19 1.12.16 1.55.1.47-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+          اطلب عرض تجريبي
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      دفتر الحضانة، نموذج تجريبي، ديسمبر 2026. الصفحة دي عرض فكرة، مفيش عملاء ولا نتائج مذكورة.
+    </footer>
+
+  </div>
+</main>
+
+</body>
+</html>
