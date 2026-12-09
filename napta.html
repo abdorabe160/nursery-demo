@@ -85,6 +85,7 @@
 
   /* buttons */
   .btn{border:0;border-radius:12px;padding:12px 14px;background:var(--accent);color:#fff;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;width:100%}
+  .btn[disabled]{opacity:.55;cursor:default}
   .btn.ghost{background:#fcfbf7;color:var(--accent-dark);border:1px solid var(--line)}
   .btn.small{width:auto;padding:9px 12px;font-size:13px}
   .btn-row{display:flex;gap:8px;margin-top:10px}
@@ -708,8 +709,22 @@ document.getElementById("passGo").addEventListener("click", async function () {
   if (!pass || pass.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل"); return; }
   if (!(window.crypto && crypto.subtle)) { toast("المتصفح ده مش بيدعم التشفير"); return; }
   if (passMode === "export") {
-    hidePass();
-    try { await exportEncrypted(pass); } catch (e) { toast("حصلت مشكلة في التشفير، مفيش حاجة اتنزلت"); }
+    const goBtn = document.getElementById("passGo");
+    const expBtn = document.getElementById("exportBtn");
+    const impBtn = document.getElementById("importBtn");
+    const passInput = document.getElementById("backupPass");
+    const goLabel = goBtn.textContent;
+    goBtn.textContent = "بيجهّز الملف...";
+    goBtn.disabled = true; expBtn.disabled = true; impBtn.disabled = true; passInput.disabled = true;
+    try {
+      await exportEncrypted(pass);
+      hidePass();
+    } catch (e) {
+      toast("حصلت مشكلة في التشفير، مفيش حاجة اتنزلت");
+    } finally {
+      goBtn.textContent = goLabel;
+      goBtn.disabled = false; expBtn.disabled = false; impBtn.disabled = false; passInput.disabled = false;
+    }
     return;
   }
   if (passMode === "import") {
