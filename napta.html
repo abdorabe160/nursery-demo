@@ -54,6 +54,11 @@
   .card-head h2{font-size:16px;margin:0}
   .card-head .sub{font-size:12.5px;color:var(--muted)}
 
+  /* نسخة احتياطية: زرايا هادية تحت خالص */
+  .backup{background:#fcfbf7;box-shadow:none;border-style:dashed;padding:12px}
+  .backup h2{font-size:13.5px;margin:0}
+  .backup p{margin:3px 0 0;font-size:12px;color:var(--muted);line-height:1.7}
+
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px;text-align:center}
   .stat b{display:block;font-size:19px;font-family:"Noto Kufi Arabic",sans-serif}
@@ -174,6 +179,16 @@
         </div>
       </div>
       <div id="overdueList"></div>
+    </div>
+
+    <div class="card backup">
+      <h2>نسخة احتياطية</h2>
+      <p>البيانات محفوظة في المتصفح ده بس. الملف اللي بتنزّله هو النسخة الاحتياطية، وبزرار «رجّع من ملف» ترجعها زي ما هي.</p>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn ghost small" type="button" id="exportBtn">نزّل نسخة (JSON)</button>
+        <button class="btn ghost small" type="button" id="importBtn">رجّع من ملف</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
     </div>
 
   </section>
@@ -552,6 +567,48 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { el.classList.remove("on"); }, 1800);
 }
+
+/* ===== نسخة احتياطية ===== */
+document.getElementById("exportBtn").addEventListener("click", function () {
+  const payload = { app: "napta", version: 1, exportedAt: new Date().toISOString(), data: db };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "napta-backup-" + today() + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  toast("نزل ملف النسخة الاحتياطية");
+});
+
+document.getElementById("importBtn").addEventListener("click", function () {
+  document.getElementById("importFile").click();
+});
+
+document.getElementById("importFile").addEventListener("change", function (e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      const data = parsed && parsed.data ? parsed.data : parsed;
+      if (!data || !Array.isArray(data.children) || !data.children.length) throw new Error("bad");
+      const seq = data.seq || (data.children.reduce(function (m, c) { return Math.max(m, Number(c.id) || 0); }, 0) + 1);
+      db = { children: data.children, seq: seq };
+      parentId = null;
+      save();
+      render();
+      toast("رجعت البيانات من الملف");
+    } catch (err) {
+      toast("الملف مش صالح، اتأكد إنه ملف النسخة الاحتياطية");
+    }
+  };
+  reader.readAsText(f);
+  e.target.value = "";
+});
 
 render();
 </script>
