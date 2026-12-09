@@ -465,7 +465,9 @@ function renderPaidInfo(c) {
   const info = document.getElementById("paidInfo");
   const list = document.getElementById("payList");
   if (!c) { info.textContent = ""; list.innerHTML = ""; return; }
-  info.textContent = "مدفوع " + money(paidTotal(c)) + " من " + money(c.fee) + " · فاضل " + money(remaining(c));
+  const paid = paidTotal(c), fee = Number(c.fee || 0), extra = paid - fee;
+  info.textContent = "مدفوع " + money(paid) + " من " + money(fee) +
+    (extra > 0 ? " · زيادة " + money(extra) : " · فاضل " + money(remaining(c)));
   list.innerHTML = (c.payments || []).map(function (p) {
     return "<li>" + p.date + " — " + money(p.amount) + "</li>";
   }).join("");
@@ -592,19 +594,28 @@ document.getElementById("importFile").addEventListener("change", function (e) {
   if (!f) return;
   const reader = new FileReader();
   reader.onload = function () {
+    let next = null;
     try {
       const parsed = JSON.parse(String(reader.result));
       const data = parsed && parsed.data ? parsed.data : parsed;
       if (!data || !Array.isArray(data.children) || !data.children.length) throw new Error("bad");
+      const okChild = function (c) {
+        return c && typeof c === "object" && c.id !== undefined && c.id !== null &&
+          typeof c.name === "string" && c.name.trim() !== "" &&
+          (c.payments === undefined || Array.isArray(c.payments));
+      };
+      if (!data.children.every(okChild)) throw new Error("bad");
       const seq = data.seq || (data.children.reduce(function (m, c) { return Math.max(m, Number(c.id) || 0); }, 0) + 1);
-      db = { children: data.children, seq: seq };
-      parentId = null;
-      save();
-      render();
-      toast("رجعت البيانات من الملف");
+      next = { children: data.children, seq: seq };
     } catch (err) {
-      toast("الملف مش صالح، اتأكد إنه ملف النسخة الاحتياطية");
+      next = null;
     }
+    if (!next) { toast("الملف ده مش نسخة احتياطية صالحة، مفيش حاجة اتغيرت"); return; }
+    db = next;
+    parentId = null;
+    save();
+    render();
+    toast("رجعت البيانات من الملف");
   };
   reader.readAsText(f);
   e.target.value = "";
