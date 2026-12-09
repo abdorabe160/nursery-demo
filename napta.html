@@ -58,6 +58,9 @@
   .backup{background:#fcfbf7;box-shadow:none;border-style:dashed;padding:12px}
   .backup h2{font-size:13.5px;margin:0}
   .backup p{margin:3px 0 0;font-size:12px;color:var(--muted);line-height:1.7}
+  .pass-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .pass-row label{font-size:12px;color:var(--muted)}
+  .pass-row input{flex:1;min-width:110px;padding:8px 10px;border:1px solid #e2ded2;border-radius:10px;font:inherit;font-size:13px;color:inherit;background:#fff}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px;text-align:center}
@@ -185,10 +188,17 @@
       <h2>نسخة احتياطية</h2>
       <p>البيانات محفوظة في المتصفح ده بس. الملف اللي بتنزّله هو النسخة الاحتياطية، وبزرار «رجّع من ملف» ترجعها زي ما هي.</p>
       <div class="btn-row" style="margin-top:8px">
-        <button class="btn ghost small" type="button" id="exportBtn">نزّل نسخة (JSON)</button>
+        <button class="btn ghost small" type="button" id="exportBtn">نزّل نسخة مشفّرة</button>
         <button class="btn ghost small" type="button" id="importBtn">رجّع من ملف</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <input type="file" id="importFile" accept="application/json,.json,.napta" hidden>
       </div>
+      <div class="pass-row" id="passRow" hidden>
+        <label for="backupPass" id="passLabel">كلمة السر</label>
+        <input type="password" id="backupPass" autocomplete="new-password">
+        <button class="btn small" type="button" id="passGo">كمّل</button>
+        <button class="btn ghost small" type="button" id="passCancel">إلغاء</button>
+      </div>
+      <p>كلمة السر مش متخزنة في أي مكان، ومش ممكن نرجّعها، فاكتبها عندك.</p>
     </div>
 
   </section>
@@ -570,23 +580,145 @@ function toast(msg) {
   toastTimer = setTimeout(function () { el.classList.remove("on"); }, 1800);
 }
 
-/* ===== نسخة احتياطية ===== */
-document.getElementById("exportBtn").addEventListener("click", function () {
-  const payload = { app: "napta", version: 1, exportedAt: new Date().toISOString(), data: db };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+/* ===== نسخة احتياطية (مشفّرة) ===== */
+const BK_ITER = 310000;
+let passMode = null;        // "export" أو "import"
+let pendingFileText = null; // ملف مشفّر مستني كلمة السر
+
+function b64(buf) {
+  const b = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s);
+}
+function unb64(str) {
+  const s = atob(str); const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+function rnd(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
+
+async function deriveKey(pass, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+function validData(data) {
+  if (!data || !Array.isArray(data.children) || !data.children.length) return null;
+  const okChild = function (c) {
+    return c && typeof c === "object" && c.id !== undefined && c.id !== null &&
+      typeof c.name === "string" && c.name.trim() !== "" &&
+      (c.payments === undefined || Array.isArray(c.payments));
+  };
+  if (!data.children.every(okChild)) return null;
+  const seq = data.seq || (data.children.reduce(function (m, c) { return Math.max(m, Number(c.id) || 0); }, 0) + 1);
+  return { children: data.children, seq: seq };
+}
+
+function applyBackup(next) {
+  db = next;
+  parentId = null;
+  save();
+  render();
+}
+
+function downloadText(name, text) {
+  const blob = new Blob([text], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "napta-backup-" + today() + ".json";
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-  toast("نزل ملف النسخة الاحتياطية");
+}
+
+function showPass(mode, label) {
+  passMode = mode;
+  document.getElementById("passLabel").textContent = label;
+  document.getElementById("backupPass").value = "";
+  document.getElementById("passRow").hidden = false;
+  document.getElementById("backupPass").focus();
+}
+function hidePass() {
+  passMode = null;
+  pendingFileText = null;
+  document.getElementById("passRow").hidden = true;
+  document.getElementById("backupPass").value = "";
+}
+
+async function exportEncrypted(pass) {
+  const salt = rnd(16), iv = rnd(12);
+  const key = await deriveKey(pass, salt, BK_ITER);
+  const plain = JSON.stringify({ children: db.children, seq: db.seq });
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(plain));
+  const box = {
+    app: "napta", format: "encrypted", version: 1,
+    exportedAt: new Date().toISOString(),
+    kdf: { name: "PBKDF2", hash: "SHA-256", iterations: BK_ITER, salt: b64(salt) },
+    cipher: { name: "AES-GCM", iv: b64(iv) },
+    payload: b64(ct)
+  };
+  downloadText("napta-backup-" + today() + ".napta", JSON.stringify(box, null, 2));
+  toast("نزل ملف النسخة المشفّرة");
+}
+
+async function importEncrypted(pass, text) {
+  let box = null;
+  try { box = JSON.parse(text); } catch (e) { return "bad"; }
+  try {
+    const iter = Number(box.kdf && box.kdf.iterations);
+    if (!box.kdf || !box.kdf.salt || !box.cipher || !box.cipher.iv || !box.payload) return "bad";
+    if (!iter || iter < 1000 || iter > 2000000) return "bad";
+    const key = await deriveKey(pass, unb64(box.kdf.salt), iter);
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: unb64(box.cipher.iv) }, key, unb64(box.payload));
+    const data = JSON.parse(new TextDecoder().decode(plain));
+    const next = validData(data);
+    if (!next) return "bad";
+    applyBackup(next);
+    return "ok";
+  } catch (e) {
+    return "wrongpass";
+  }
+}
+
+document.getElementById("exportBtn").addEventListener("click", function () {
+  showPass("export", "كلمة سر جديدة للملف");
 });
 
 document.getElementById("importBtn").addEventListener("click", function () {
   document.getElementById("importFile").click();
+});
+
+document.getElementById("passCancel").addEventListener("click", function () {
+  hidePass();
+  toast("اتلغى");
+});
+
+document.getElementById("backupPass").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); document.getElementById("passGo").click(); }
+});
+
+document.getElementById("passGo").addEventListener("click", async function () {
+  const pass = document.getElementById("backupPass").value;
+  if (!pass || pass.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل"); return; }
+  if (!(window.crypto && crypto.subtle)) { toast("المتصفح ده مش بيدعم التشفير"); return; }
+  if (passMode === "export") {
+    hidePass();
+    try { await exportEncrypted(pass); } catch (e) { toast("حصلت مشكلة في التشفير، مفيش حاجة اتنزلت"); }
+    return;
+  }
+  if (passMode === "import") {
+    const text = pendingFileText;
+    const res = await importEncrypted(pass, text);
+    if (res === "ok") { hidePass(); toast("رجعت البيانات من الملف"); return; }
+    if (res === "wrongpass") { toast("الملف مش اتفتح. اتأكد من كلمة السر، ومفيش حاجة اتغيرت"); return; }
+    hidePass();
+    toast("الملف ده مش نسخة احتياطية صالحة، مفيش حاجة اتغيرت");
+  }
 });
 
 document.getElementById("importFile").addEventListener("change", function (e) {
@@ -594,27 +726,17 @@ document.getElementById("importFile").addEventListener("change", function (e) {
   if (!f) return;
   const reader = new FileReader();
   reader.onload = function () {
-    let next = null;
-    try {
-      const parsed = JSON.parse(String(reader.result));
-      const data = parsed && parsed.data ? parsed.data : parsed;
-      if (!data || !Array.isArray(data.children) || !data.children.length) throw new Error("bad");
-      const okChild = function (c) {
-        return c && typeof c === "object" && c.id !== undefined && c.id !== null &&
-          typeof c.name === "string" && c.name.trim() !== "" &&
-          (c.payments === undefined || Array.isArray(c.payments));
-      };
-      if (!data.children.every(okChild)) throw new Error("bad");
-      const seq = data.seq || (data.children.reduce(function (m, c) { return Math.max(m, Number(c.id) || 0); }, 0) + 1);
-      next = { children: data.children, seq: seq };
-    } catch (err) {
-      next = null;
+    const text = String(reader.result);
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch (err) { parsed = null; }
+    if (parsed && (parsed.format === "encrypted" || (parsed.payload && parsed.kdf))) {
+      pendingFileText = text;
+      showPass("import", "كلمة سر الملف");
+      return;
     }
+    const next = parsed ? validData(parsed.data ? parsed.data : parsed) : null;
     if (!next) { toast("الملف ده مش نسخة احتياطية صالحة، مفيش حاجة اتغيرت"); return; }
-    db = next;
-    parentId = null;
-    save();
-    render();
+    applyBackup(next);
     toast("رجعت البيانات من الملف");
   };
   reader.readAsText(f);
